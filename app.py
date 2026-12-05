@@ -180,3 +180,58 @@ st.download_button(
     file_name="indicadores_logistica_olist.csv",
     mime="text/csv",
 )
+###########################################################################################################################
+#                            Vamos Registrar as métricas de desempenho do modelo                                          #
+###########################################################################################################################
+st.subheader("Desempenho logístico por UF")
+
+def dividir_seguro(numerador, denominador):
+    return numerador.div(denominador.where(denominador.gt(0)))
+
+
+total_pedidos = int(dados["pedidos"].sum())
+total_avaliadas = int(dados["entregas_avaliadas"].sum())
+total_atrasadas = int(dados["atrasadas"].sum())
+total_com_frete = int(dados["pedidos_com_frete"].sum())
+
+taxa_atraso = (
+    f"{numero_br(100 * total_atrasadas / total_avaliadas)}%"
+    if total_avaliadas else "—"
+)
+cobertura = f"{numero_br(100 * total_avaliadas / total_pedidos)}%"
+frete_total = (
+    f"R$ {numero_br(dados['frete_total'].sum(), 2)}"
+    if total_com_frete else "—"
+)
+
+card1, card2, card3 = st.columns(3)
+card1.metric("Entregas com atraso", taxa_atraso)
+card2.metric("Pedidos com as duas datas de entrega", cobertura)
+card3.metric("Frete total informado", frete_total)
+
+desempenho = por_uf.assign(
+    prazo_pct=100 * dividir_seguro(por_uf["no_prazo"], por_uf["entregas_avaliadas"]),
+    atraso_pct=100 * dividir_seguro(por_uf["atrasadas"], por_uf["entregas_avaliadas"]),
+    atraso_medio=dividir_seguro(por_uf["dias_atraso"], por_uf["atrasadas"]),
+    frete_medio=dividir_seguro(por_uf["frete_total"], por_uf["pedidos_com_frete"]),
+).sort_values("pedidos", ascending=False)
+
+tabela = desempenho[[
+    "uf", "pedidos", "entregas_avaliadas", "atrasadas",
+    "prazo_pct", "atraso_pct", "atraso_medio", "frete_medio",
+]].rename(columns={
+    "uf": "UF",
+    "pedidos": "Pedidos",
+    "entregas_avaliadas": "Entregas avaliadas",
+    "atrasadas": "Entregas atrasadas",
+    "prazo_pct": "No prazo (%)",
+    "atraso_pct": "Com atraso (%)",
+    "atraso_medio": "Atraso médio (dias)",
+    "frete_medio": "Frete médio (R$)",
+})
+
+st.dataframe(tabela.round(2), hide_index=True)
+st.caption(
+    "A taxa de atraso usa as entregas avaliadas. "
+    "O atraso médio considera apenas as entregas atrasadas."
+)
