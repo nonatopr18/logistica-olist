@@ -2,6 +2,10 @@ import pandas as pd
 import plotly.express as px
 import psycopg
 import streamlit as st
+# Fazendo a conexão com previsão de atraso
+from previsao_atraso import mostrar_previsao
+
+# Agora o mdelo esta conectado com a previsão 
 
 
 st.set_page_config(page_title="Logística Olist", layout="wide")
@@ -215,7 +219,10 @@ desempenho = por_uf.assign(
     atraso_medio=dividir_seguro(por_uf["dias_atraso"], por_uf["atrasadas"]),
     frete_medio=dividir_seguro(por_uf["frete_total"], por_uf["pedidos_com_frete"]),
 ).sort_values("pedidos", ascending=False)
-
+#  Acrescentando as previsões
+st.divider()
+mostrar_previsao()
+# Fechou as previsões
 tabela = desempenho[[
     "uf", "pedidos", "entregas_avaliadas", "atrasadas",
     "prazo_pct", "atraso_pct", "atraso_medio", "frete_medio",
